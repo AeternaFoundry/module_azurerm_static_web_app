@@ -65,6 +65,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.static_web_apps : (
+        (v.repository_token_key_vault_id == null) == (v.repository_token_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both repository_token_key_vault_id and repository_token_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.static_web_apps : (
         can(regex("^[0-9a-zA-Z-]{1,60}$", v.name))
       )
     ])
@@ -105,10 +113,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.static_web_apps : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.static_web_apps : (
         v.sku_tier == null || (contains(["Standard", "Free"], v.sku_tier))
       )
     ])
-    error_message = "must be one of: Standard, Free"
+    error_message = "must be one of: \"Standard\", \"Free\""
   }
   validation {
     condition = alltrue([
@@ -116,7 +132,7 @@ EOT
         v.sku_size == null || (contains(["Standard", "Free"], v.sku_size))
       )
     ])
-    error_message = "must be one of: Standard, Free"
+    error_message = "must be one of: \"Standard\", \"Free\""
   }
   validation {
     condition = alltrue([
@@ -124,7 +140,7 @@ EOT
         v.basic_auth == null || (contains(["AllEnvironments", "StagingEnvironments"], v.basic_auth.environments))
       )
     ])
-    error_message = "must be one of: AllEnvironments, StagingEnvironments"
+    error_message = "must be one of: \"AllEnvironments\", \"StagingEnvironments\""
   }
   validation {
     condition = alltrue([
@@ -132,7 +148,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.static_web_apps : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -158,6 +182,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
